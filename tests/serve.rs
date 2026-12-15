@@ -279,15 +279,17 @@ fn tls_idp() -> String {
 
     let certs = vec![CertificateDer::from_pem_file("tests/fixtures/test-tls-cert.pem").unwrap()];
     let key = PrivateKeyDer::from_pem_file("tests/fixtures/test-tls-key.pem").unwrap();
+    // rustls 0.23.48 deprecates the ring provider because it has no post-quantum key exchange. That does not
+    // matter for a test server on 127.0.0.1, and ring is the provider the crate already builds with.
+    #[allow(deprecated)]
+    let provider = rustls::crypto::ring::default_provider();
     let config = Arc::new(
-        rustls::ServerConfig::builder_with_provider(Arc::new(
-            rustls::crypto::ring::default_provider(),
-        ))
-        .with_safe_default_protocol_versions()
-        .unwrap()
-        .with_no_client_auth()
-        .with_single_cert(certs, key)
-        .unwrap(),
+        rustls::ServerConfig::builder_with_provider(Arc::new(provider))
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_no_client_auth()
+            .with_single_cert(certs, key)
+            .unwrap(),
     );
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let issuer = format!(

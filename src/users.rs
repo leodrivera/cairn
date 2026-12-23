@@ -89,7 +89,7 @@ impl From<rusqlite::Error> for UserError {
         match &e {
             // Only the UNIQUE index on users.email means "taken"; any other constraint is a real error.
             rusqlite::Error::SqliteFailure(f, Some(msg))
-                if f.extended_code == rusqlite::ffi::SQLITE_CONSTRAINT_UNIQUE
+                if f.extended_code.get() == rusqlite::ffi::SQLITE_CONSTRAINT_UNIQUE
                     && msg.contains("users.email") =>
             {
                 UserError::EmailTaken
